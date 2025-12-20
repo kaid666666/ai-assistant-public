@@ -1,0 +1,1475 @@
+/* 基础样式 */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background-color: #f5f5f5;
+}
+
+/* 应用容器 */
+.app-container {
+    display: flex;
+    height: 100vh;
+}
+
+/* 侧边栏样式 */
+.sidebar {
+    width: 250px;
+    background-color: #2c3e50;
+    color: white;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+    transition: transform 0.3s ease, width 0.3s ease;
+    transform: translateX(0) !important; /* 强制显示侧边栏 */
+}
+
+.new-chat-btn {
+    padding: 10px;
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s;
+}
+
+.new-chat-btn:hover {
+    background-color: #2980b9;
+}
+
+.chat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+}
+
+.chat-item {
+    padding: 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-item:hover {
+    background-color: #34495e;
+}
+
+.chat-item.active {
+    background-color: #3498db;
+}
+
+/* 主内容区域 */
+.main-content {
+    flex: 1;
+    padding: 20px;
+    margin-left: 250px;
+    transition: margin-left 0.3s ease;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: #ffffff;
+}
+
+/* 主内容区域在侧边栏折叠状态下的样式 */
+.main-content-expanded {
+    margin-left: 0;
+    width: 100%;
+}
+
+/* 聊天容器 */
+.chat-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    background-color: #ffffff;
+    overflow: visible; /* 修改：允许内容溢出 */
+}
+
+.header {
+    padding: 20px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+/* API选择区域 */
+.api-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.api-type, .server-selection, .model-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.api-selection label {
+    font-weight: 500;
+    color: #2c3e50;
+}
+
+.api-selection select {
+    padding: 8px 12px;
+    border: 2px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 14px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.api-selection select:hover {
+    border-color: #3498db;
+}
+
+.api-selection select:focus {
+    outline: none;
+    border-color: #2980b9;
+    box-shadow: 0 0 0 2px rgba(52,152,219,0.2);
+}
+
+/* 聊天消息区域 */
+.chat-messages {
+    flex: 1;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    overflow-y: auto; /* 允许垂直滚动 */
+    scroll-behavior: smooth; /* 平滑滚动效果 */
+}
+
+.user-message, .assistant-message {
+    max-width: 80%;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin: 5px 0;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+    overflow: visible;
+    box-sizing: border-box; /* 确保padding不会增加元素总宽度 */
+}
+
+.user-message {
+    align-self: flex-end;
+    background-color: #3498db;
+    color: white;
+}
+
+.assistant-message {
+    align-self: flex-start;
+    background-color: #f5f5f5;
+    color: #2c3e50;
+}
+
+/* 输入区域容器 */
+.input-container {
+    padding: 20px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    display: flex;
+    gap: 15px;
+    background: white;
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+    position: sticky;
+    bottom: 0;
+}
+
+/* 输入框包装器 */
+.input-wrapper {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    background-color: #f8f9fa;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.input-wrapper:focus-within {
+    border-color: #3498db;
+    background-color: white;
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+}
+
+/* 输入框样式 */
+.input-container textarea {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.5;
+    resize: none;
+    min-height: 24px;
+    max-height: 200px;
+    transition: all 0.3s ease;
+    font-family: inherit;
+    background: transparent;
+}
+
+.input-container textarea:focus {
+    outline: none;
+}
+
+/* 展开按钮 */
+.expand-btn {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    padding: 5px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #adb5bd;
+    transition: color 0.3s ease;
+}
+
+.expand-btn:hover {
+    color: #3498db;
+}
+
+/* 发送按钮 */
+.send-btn {
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(52, 152, 219, 0.2);
+}
+
+.send-btn:hover {
+    background-color: #2980b9;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+}
+
+.send-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 4px rgba(52, 152, 219, 0.2);
+}
+
+/* 全屏输入模式改为展开输入模式 */
+.fullscreen-input {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80%;
+    max-width: 900px;
+    height: auto;
+    max-height: 80vh;
+    background: #ffffff;
+    z-index: 10000;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+}
+
+.fullscreen-input.active {
+    display: block;
+    opacity: 1;
+}
+
+.fullscreen-input-content {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#fullscreen-textarea {
+    flex: 1;
+    width: calc(100% - 40px);
+    margin: 0 auto;
+    min-height: 300px;
+    max-height: 60vh;
+    padding: 15px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 16px;
+    line-height: 1.6;
+    resize: none;
+    background: #fff;
+    color: #333;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+#fullscreen-textarea:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+}
+
+/* 添加背景遮罩样式 */
+.expand-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 9999;
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* 调整展开输入框的样式，使其更美观 */
+.fullscreen-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 10px;
+    padding: 0 10px;
+}
+
+.fullscreen-buttons button {
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.fullscreen-buttons button:first-child {
+    background: #3498db;
+    color: white;
+    border: none;
+}
+
+.fullscreen-buttons button:last-child {
+    background: #f5f5f5;
+    color: #666;
+    border: 1px solid #ddd;
+}
+
+.fullscreen-buttons button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.fullscreen-buttons button:active {
+    transform: translateY(0);
+}
+
+/* 移动设备适配 */
+@media screen and (max-width: 768px) {
+    .app-container {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        transform: translateX(-100%) !important; /* 移动设备默认隐藏 */
+    }
+
+    .sidebar.active {
+        transform: translateX(0) !important; /* 激活时显示 */
+    }
+
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    /* 添加汉堡菜单按钮 */
+    .menu-toggle {
+        display: block;
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 1001;
+        background-color: #2c3e50;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        padding: 8px 12px;
+        cursor: pointer;
+    }
+
+    /* 当侧边栏显示时的遮罩层 */
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+    }
+
+    .sidebar-overlay.active {
+        display: block;
+    }
+
+    .chat-list {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+
+    .chat-item {
+        min-width: 150px;
+    }
+
+    .api-selection {
+        flex-direction: column;
+    }
+
+    .ollama-options {
+        flex-direction: column;
+    }
+
+    .input-container {
+        padding: 10px;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .input-wrapper {
+        width: 100%;
+    }
+
+    .send-btn {
+        align-self: flex-end;
+        width: 40px;
+        height: 40px;
+    }
+
+    /* API选择区域在移动设备上的优化 */
+    .api-selection {
+        gap: 10px;
+    }
+
+    .api-type, .server-selection, .model-selection {
+        width: 100%;
+    }
+
+    .user-message, .assistant-message {
+        max-width: 90%;
+        font-size: 14px;
+        padding: 10px 12px;
+    }
+}
+
+/* 中等屏幕设备下的优化 */
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+    .sidebar {
+        width: 200px;
+        padding: 15px;
+    }
+
+    .main-content {
+        margin-left: 200px;
+    }
+}
+
+/* 消息容器样式优化 */
+#chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    margin-bottom: 20px;
+    padding: 15px;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    background: #fafafa;
+    scroll-behavior: smooth;
+    min-height: 60vh;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+
+/* 添加以下 Webkit 滚动条样式 */
+#chat-messages::-webkit-scrollbar {
+    width: 6px;
+}
+
+#chat-messages::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 3px;
+}
+
+#chat-messages::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 3px;
+    transition: background-color 0.3s;
+}
+
+#chat-messages::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+/* 修改输入框样式 */
+#user-input {
+    flex: 1;
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    font-family: "Microsoft YaHei", sans-serif;
+    resize: none; /* 禁用手动调整大小 */
+    min-height: 24px; /* 初始一行的高度 */
+    max-height: 200px; /* 最大高度限制 */
+    overflow-y: auto; /* 超出后显示滚动条 */
+    line-height: 1.5;
+    box-sizing: border-box;
+}
+
+/* 输入框滚动条样式 */
+#user-input::-webkit-scrollbar {
+    width: 6px;
+}
+
+#user-input::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 3px;
+}
+
+#user-input::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 3px;
+}
+
+#user-input::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+/* 调整输入容器样式 */
+.input-container {
+    display: flex;
+    gap: 12px;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    margin-top: auto;
+    align-items: flex-end; /* 确保按钮对齐到底部 */
+}
+
+button {
+    padding: 12px 25px;
+    background: linear-gradient(45deg, #4ecdc4, #2ab7ca);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    box-shadow: none;
+}
+
+button:active {
+    transform: translateY(0);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* 消息气泡样式优化 */
+.user-message, .assistant-message {
+    font-size: 16px;
+    line-height: 1.5;
+    max-width: 85%;
+    padding: 12px 18px;
+    margin: 10px 0;
+    word-wrap: break-word;
+}
+
+.user-message {
+    background: linear-gradient(45deg, #4ecdc4, #2ab7ca);
+    color: white;
+    border-radius: 18px 18px 0 18px;
+    margin-left: auto;
+    animation: slideFromRight 0.3s ease;
+}
+
+.assistant-message {
+    background: white;
+    border-radius: 18px 18px 18px 0;
+    border: 1px solid #e0e0e0;
+    animation: slideFromLeft 0.3s ease;
+    overflow-x: auto;
+    max-width: 100%;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.error-message {
+    background: #ffebee;
+    padding: 12px 18px;
+    margin: 10px 0;
+    border-radius: 18px;
+    color: #d32f2f;
+    word-wrap: break-word;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    animation: fadeIn 0.3s ease;
+}
+
+/* 消息动画 */
+@keyframes slideFromRight {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes slideFromLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 在文件末尾添加表格样式 */
+.assistant-message table {
+    max-width: none;
+    white-space: normal;
+    border-collapse: collapse;
+    width: max-content;
+    min-width: 100%;
+    table-layout: auto;
+    margin: 10px 0;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.assistant-message th,
+.assistant-message td {
+    border: 1px solid #e0e0e0;
+    padding: 12px 15px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    vertical-align: top;
+}
+
+.assistant-message th {
+    background-color: #f8f9fa;
+    color: #333;
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 14px;
+}
+
+.assistant-message tr:nth-child(even) {
+    background-color: #f8f9fa;
+}
+
+.assistant-message tr:hover {
+    background-color: #f5f5f5;
+}
+
+/* 确保图片不会溢出 */
+.assistant-message img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* 添加代码块样式 */
+.assistant-message pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    width: 100%;
+    background-color: #f8f9fa;
+    padding: 12px;
+    border-radius: 6px;
+    margin: 8px 0;
+    overflow: visible; /* 修改：允许内容溢出 */
+}
+
+.assistant-message code {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    width: 100%;
+}
+
+.assistant-message .mermaid-diagram {
+    position: relative;
+    max-width: 100%;
+    margin: 10px 0;
+    padding: 12px;
+    overflow-x: auto;
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.assistant-message .mermaid-copy-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid #d5d9de;
+    border-radius: 999px;
+    color: #555;
+    background: rgba(255, 255, 255, 0.92);
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 22px;
+}
+
+.assistant-message .mermaid-copy-btn:hover {
+    color: #333;
+    background: #fff;
+    border-color: #b7bec7;
+}
+
+.assistant-message .mermaid-diagram svg {
+    max-width: none;
+    height: auto;
+}
+
+.assistant-message mjx-container {
+    max-width: 100%;
+    line-height: 1.2;
+}
+
+.assistant-message mjx-container[display="true"] {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 0;
+}
+
+.assistant-message .mermaid-fallback {
+    text-align: left;
+    white-space: pre-wrap;
+}
+
+/* 横屏模式适配 */
+@media screen and (orientation: landscape) and (max-height: 500px) {
+    .chat-container {
+        height: 85vh;
+    }
+
+    #chat-messages {
+        min-height: 40vh;
+    }
+}
+
+/* 高DPI屏幕优化 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    body {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+}
+
+/* 控制AI回答中段落的间距 */
+.assistant-message p {
+    margin: 0.5em 0; /* 减小段落间的垂直间距 */
+}
+
+.assistant-message p:first-child {
+    margin-top: 0; /* 移除第一个段落的顶部间距 */
+}
+
+.assistant-message p:last-child {
+    margin-bottom: 0; /* 移除最后一个段落的底部间距 */
+}
+
+/* 在现有样式中添加或修改 */
+
+.ollama-options {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+/* 移动设备适配 */
+@media screen and (max-width: 768px) {
+    .ollama-options {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .server-selection,
+    .model-selection {
+        width: 100%;
+    }
+}
+
+/* 全屏输入模式在各设备上的优化 */
+.fullscreen-input {
+    width: 100vw;
+    height: 100vh;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.fullscreen-input-content {
+    width: 100%;
+    max-width: 800px;
+    height: 90%;
+}
+
+@media screen and (max-width: 768px) {
+    .fullscreen-input-content {
+        height: 80%;
+    }
+
+    .fullscreen-buttons button {
+        padding: 12px 20px;
+        font-size: 16px;
+    }
+}
+
+/* 侧边栏切换按钮 */
+.sidebar-toggle {
+    position: fixed;
+    left: 250px;
+    top: 50%;
+    z-index: 1002;
+    width: 22px;
+    height: 48px;
+    padding: 0;
+    color: #111827;
+    background: #e7e2d8;
+    border: 1px solid #cfc7ba;
+    border-left: 0;
+    border-radius: 0 12px 12px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: none;
+    transform: translateY(-50%);
+    transition: left 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+/* 按钮悬停效果 */
+.sidebar-toggle:hover {
+    background: #ddd7cb;
+    transform: translateY(-50%);
+}
+
+.sidebar-toggle:active {
+    transform: translateY(-50%);
+}
+
+.sidebar-toggle:focus-visible {
+    outline: 2px solid rgba(52, 152, 219, 0.35);
+    outline-offset: 2px;
+}
+
+/* 按钮折叠状态 */
+.sidebar-toggle.collapsed {
+    left: 0;
+}
+
+.sidebar-toggle-icon {
+    display: block;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* 侧边栏折叠状态 */
+.sidebar-collapsed {
+    transform: translateX(-100%) !important;
+}
+
+/* 主内容区域在侧边栏折叠时的样式 */
+.main-content-expanded {
+    margin-left: 0;
+    width: 100%;
+}
+
+/* 移动设备调整 */
+@media screen and (max-width: 768px) {
+    .sidebar-toggle {
+        display: none; /* 在移动设备下使用原有的汉堡菜单 */
+    }
+}
+
+/* 服务器检测按钮 */
+.server-check-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: #2980b9;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 10px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    margin-bottom: 15px;
+}
+
+.server-check-btn:hover {
+    background-color: #1a5276;
+}
+
+/* 模态框样式 */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 2000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background-color: #fff;
+    margin: 10% auto;
+    padding: 20px;
+    border-radius: 8px;
+    width: 80%;
+    max-width: 600px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+}
+
+.close-modal {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    line-height: 1;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.modal-body {
+    margin-bottom: 20px;
+}
+
+.modal-footer {
+    border-top: 1px solid #e0e0e0;
+    padding-top: 15px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* 进度条样式 */
+.progress-container {
+    width: 100%;
+    background-color: #e0e0e0;
+    border-radius: 4px;
+    margin: 15px 0;
+    height: 20px;
+    position: relative;
+}
+
+.progress-bar {
+    background-color: #2ecc71;
+    height: 100%;
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.3s;
+}
+
+#progress-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    line-height: 20px;
+    text-align: center;
+    color: #333;
+    font-weight: bold;
+}
+
+/* 服务器列表样式 */
+.server-list {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+.server-list ul {
+    padding-left: 20px;
+}
+
+#check-status {
+    font-weight: bold;
+}
+
+#check-result {
+    margin-top: 15px;
+}
+
+/* 模型检测按钮 */
+.model-check-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: #27ae60;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    margin-bottom: 10px;
+    transition: background-color 0.3s;
+    width: 100%;
+}
+
+.model-check-btn:hover {
+    background-color: #2ecc71;
+}
+
+.model-check-btn svg {
+    stroke: white;
+}
+
+/* 模型结果容器 */
+.model-result-container {
+    margin-top: 20px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.server-model-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.server-item {
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    padding: 10px;
+    background-color: #f9f9f9;
+}
+
+.model-list {
+    list-style-type: none;
+    padding-left: 15px;
+    margin-top: 8px;
+}
+
+.model-list li {
+    padding: 3px 0;
+    font-family: monospace;
+}
+
+.no-models {
+    color: #999;
+    font-style: italic;
+}
+
+/* 模型可用性检测按钮 */
+.model-availability-check-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: #16a34a;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s;
+}
+
+.model-availability-check-btn:hover {
+    background-color: #15803d;
+}
+
+.model-availability-check-btn svg {
+    stroke: white;
+}
+
+.availability-summary {
+    margin-bottom: 15px;
+    padding: 10px;
+    background-color: #f0f9ff;
+    border-radius: 4px;
+    border-left: 4px solid #3b82f6;
+}
+
+.available-model {
+    color: #16a34a;
+    font-weight: 500;
+}
+
+/* 添加Pollinations选项样式 */
+.pollinations-options {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding: 15px 0;
+    border-top: 1px solid #e0e0e0;
+}
+
+.system-prompt input, .seed-input input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 2px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 14px;
+    background: white;
+    transition: all 0.3s ease;
+}
+
+.system-prompt input:focus, .seed-input input:focus {
+    outline: none;
+    border-color: #2980b9;
+    box-shadow: 0 0 0 2px rgba(52,152,219,0.2);
+}
+
+/* 图像容器样式 */
+.image-container {
+    display: flex;
+    justify-content: center;
+    margin: 10px 0;
+    max-width: 100%;
+}
+
+.generated-image {
+    max-width: 100%;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease;
+    cursor: pointer;
+}
+
+.generated-image:hover {
+    transform: scale(1.02);
+}
+
+/* Pollinations模型模态框样式 */
+.tabs {
+    display: flex;
+    border-bottom: 2px solid #e0e0e0;
+    margin-bottom: 20px;
+}
+
+.tab-btn {
+    padding: 10px 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 500;
+    color: #7f8c8d;
+    transition: all 0.3s ease;
+}
+
+.tab-btn:hover {
+    color: #3498db;
+}
+
+.tab-btn.active {
+    color: #3498db;
+    border-bottom: 2px solid #3498db;
+    margin-bottom: -2px;
+}
+
+.tab-content {
+    display: none;
+    padding: 10px 0;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.models-list {
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 10px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+}
+
+.models-list ul {
+    list-style-type: none;
+    padding: 0;
+    margin: 0;
+}
+
+.models-list li {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.models-list li:last-child {
+    border-bottom: none;
+}
+
+.models-list table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.models-list th, .models-list td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.models-list th {
+    background-color: #f2f2f2;
+    font-weight: 600;
+}
+
+.pollinations-models-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    background-color: #9b59b6;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s;
+}
+
+.pollinations-models-btn:hover {
+    background-color: #8e44ad;
+}
+
+.pollinations-models-btn svg {
+    stroke: currentColor;
+}
+
+/* 响应式调整 */
+@media screen and (max-width: 768px) {
+    .pollinations-options {
+        padding: 10px 0;
+    }
+
+    .system-prompt, .seed-input {
+        flex-direction: column;
+    }
+
+    .tab-btn {
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+
+    .models-list {
+        max-height: 300px;
+    }
+}
+
+.stream-option {
+    display: flex;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.stream-option label {
+    margin-right: 10px;
+    font-size: 14px;
+}
+
+.stream-option input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.api-status {
+    margin-bottom: 15px;
+    padding: 8px;
+    border-radius: 4px;
+    text-align: center;
+    font-weight: bold;
+    display: none;
+}
+
+.api-status-error {
+    color: #721c24;
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    padding: 5px 10px;
+    border-radius: 3px;
+}
+
+.api-status-success {
+    color: #155724;
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    padding: 5px 10px;
+    border-radius: 3px;
+}
+
+/* 教育功能样式 */
+.xiaohongshu-options {
+    padding: 10px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.xiaohongshu-field-selection, .xiaohongshu-api-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.xiaohongshu-field-selection label, .xiaohongshu-api-selection label {
+    font-weight: 500;
+    color: #2c3e50;
+}
+
+.xiaohongshu-field-selection select, .xiaohongshu-api-selection select {
+    padding: 8px 12px;
+    border: 2px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 14px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.xiaohongshu-field-selection select:hover, .xiaohongshu-api-selection select:hover {
+    border-color: #3498db;
+}
+
+.xiaohongshu-field-selection select:focus, .xiaohongshu-api-selection select:focus {
+    outline: none;
+    border-color: #2980b9;
+    box-shadow: 0 0 0 2px rgba(52,152,219,0.2);
+}
+
+/* 添加字符计数器样式 */
+.char-counter {
+    position: absolute;
+    right: 35px;
+    bottom: 5px;
+    font-size: 12px;
+    color: #888;
+    background-color: transparent;
+    padding: 2px 5px;
+    border-radius: 3px;
+    pointer-events: none; /* 确保不会干扰输入 */
+}
+
+/* 全屏模式下的字符计数器 */
+#fullscreen-char-counter {
+    position: absolute;
+    right: 30px;
+    bottom: 80px;
+    font-size: 14px;
+    color: #888;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background-color: transparent;
+}
+
+/* 移动端适配 */
+@media screen and (max-width: 768px) {
+    .char-counter {
+        right: 30px;
+        bottom: 5px;
+        font-size: 10px;
+    }
+
+    #fullscreen-char-counter {
+        right: 10px;
+        bottom: 50px;
+    }
+}

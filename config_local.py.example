@@ -1,0 +1,28 @@
+"""
+Local-only configuration (example).
+
+1) Copy this file to `config_local.py`
+2) Fill in your secrets
+3) Do NOT commit `config_local.py` (it is gitignored)
+"""
+
+# OpenAI-compatible API
+OPENAI_API_KEY = "YOUR_API_KEY"
+OPENAI_BASE_URL = "https://api.example.com/v1"
+OPENAI_MODEL = "gpt-5.5"
+
+# Flask (recommended in production)
+FLASK_SECRET_KEY = "CHANGE_ME_TO_A_RANDOM_LONG_STRING"
+ADMIN_USERNAMES = "your-admin-username"
+ADMIN_API_ENCRYPTION_KEY = ""
+DB_HEARTBEAT_TOKEN = ""
+ALLOW_REGISTRATION = True
+
+# Pollinations (optional)
+POLLINATIONS_TOKEN = ""
+
+# Persistent chat storage
+# Production example: "your-postgresql-connection-string"
+DATABASE_URL = ""
+SQLITE_PATH = "chat_history.db"
+

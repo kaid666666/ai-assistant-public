@@ -1,0 +1,54 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOCKETIO_ASYNC_MODE: threading
+      FLASK_SECRET_KEY: github-actions-test-key
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check frontend syntax
+        run: node --check static/app.js
+
+      - name: Run regression checks
+        run: |
+          python test_minimalist_theme.py
+          python test_openai_compatible_api.py
+          python test_persistent_chats.py
+          python test_model_detection_logic.py
+          python test_pollinations_models.py
+          python test_server_addresses.py
+          python test_admin_users.py
+          python test_google_thinking.py
+          python test_google_agents.py
+          python test_gemini_live.py
+          node test_google_thinking_frontend.js
+          node test_sidebar.js
+          python test_desktop_launcher.py
+          python test_file_attachments.py
+          python test_ollama_shared_cache.py
+          python test_chat_search.py
+
+      - name: Compile Python sources
+        run: python -m py_compile app_tecent.py config.py check_servers.py desktop_app.py extract_ips.py file_extractors.py server_addresses.py storage.py gemini_live.py google_agents.py

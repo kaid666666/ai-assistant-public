@@ -1,0 +1,36 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*.pyd
+
+# Virtual environments
+.venv/
+desktop-build*/
+desktop-dist*/
+venv/
+env/
+
+# Editor/OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Local SQLite chat history
+chat_history.db
+chat_history.db-*
+*.sqlite
+*.sqlite3
+
+# Local config (do not commit secrets)
+config_local.py
+.env
+
+# Local archives/backups
+backups/
+
+# Runtime Ollama availability snapshot
+available_models.json.tmp

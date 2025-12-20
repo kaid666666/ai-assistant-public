@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: ai-assistant
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT -w 1 --threads 100 app_tecent:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: SOCKETIO_ASYNC_MODE
+        value: threading
+      - key: SOCKETIO_MAX_BUFFER_BYTES
+        value: "12000000"
+      - key: SOCKETIO_PING_TIMEOUT
+        value: "30"
+      - key: SOCKETIO_CORS_ALLOWED_ORIGINS
+        value: https://your-domain.example
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAMES
+        sync: false
+      - key: ADMIN_API_ENCRYPTION_KEY
+        sync: false
+      - key: DB_HEARTBEAT_TOKEN
+        sync: false
+      - key: ALLOW_REGISTRATION
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        value: https://api.example.com/v1
+      - key: OPENAI_MODEL
+        value: gpt-5.5
+      - key: ALLOW_PRIVATE_API_URLS
+        value: "0"

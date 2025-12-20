@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#f6f4ef">
+    <meta name="description" content="支持 OpenAI 兼容 API、Ollama 与 Pollinations 的开源多模型流式 AI 对话助手。">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:title" content="AI Assistant｜多模型流式对话助手">
+    <meta property="og:description" content="自由切换 OpenAI 兼容 API、Ollama 与 Pollinations，支持图片、Markdown、Mermaid、LaTeX 和持久化历史。">
+    <meta property="og:url" content="https://your-domain.example/">
+    <meta property="og:image" content="https://your-domain.example/static/icon-512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="AI Assistant｜多模型流式对话助手">
+    <meta name="twitter:description" content="开源、可部署、移动端友好的多模型 AI 对话工作台。">
+    <link rel="canonical" href="https://your-domain.example/">
+    <link rel="preconnect" href="https://cdn.bootcdn.net" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <title>AI Assistant｜多模型流式对话助手</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest', v=static_version) }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png', v=static_version) }}">
+    <!-- 引用 favicon -->
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <!-- 引入 CSS 文件 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=static_version) }}">
+    <script defer src="https://cdn.bootcdn.net/ajax/libs/marked/4.0.2/marked.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.17/purify.min.js" integrity="sha384-P0JNneQf81HOl9VwNXK76cQ9VMD6Nfsnepxb0cCOg8+UzEdzgPHAPV4wVQrvYQSx" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script nonce="{{ csp_nonce }}">
+        window.MathJax = {
+            tex: {
+                inlineMath: [['\\(', '\\)']],
+                displayMath: [['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            },
+            startup: { typeset: false }
+        };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script type="application/ld+json" nonce="{{ csp_nonce }}">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "AI Assistant",
+      "applicationCategory": "ProductivityApplication",
+      "operatingSystem": "Web",
+      "url": "https://your-domain.example/",
+      "codeRepository": "https://github.com/dengkai666666/ai-assistant-public",
+      "description": "支持 OpenAI 兼容 API、Ollama 与 Pollinations 的开源多模型流式 AI 对话助手。",
+      "license": "https://opensource.org/license/mit"
+    }
+    </script>
+    <style>
+        /* 添加通用对话按钮的样式 */
+        .general-chat-btn {
+            background-color: #3498db;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            width: 100%;
+            text-align: left;
+            font-weight: 500;
+        }
+
+        .general-chat-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .general-chat-btn svg {
+            flex-shrink: 0;
+        }
+
+        /* 修改整体布局，使页面不滚动 */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* 防止整个页面滚动 */
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh; /* 回退：旧浏览器不支持 dvh */
+            height: 100dvh; /* 动态视口高度：排除平板/移动浏览器的地址栏与工具栏，避免内容上下被压 */
+            overflow: hidden; /* 防止容器滚动 */
+        }
+
+        /* 添加Pollinations文本选项的样式 */
+        #pollinations-text-options select
+        {
+            width: 100%;
+            max-width: 200px;
+            padding: 5px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        #pollinations-text-options input[type="text"] {
+            width: 100%;
+            max-width: 600px;
+            padding: 5px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        #pollinations-text-options .model-selection,
+        #pollinations-text-options .system-prompt {
+            margin-bottom: 10px;
+        }
+
+        /* 添加固定选择区域的样式 */
+        .header {
+            position: sticky;
+            top: 0;
+            background-color: #f8f9fa;
+            z-index: 100;
+            padding: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        /* 调整主内容区域布局 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* 防止主内容区域滚动 */
+        }
+
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%; /* 占满主内容区域 */
+            overflow: hidden; /* 防止聊天容器滚动 */
+        }
+
+        /* 调整聊天消息区域，使其可以独立滚动 */
+        .chat-messages {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            overflow-y: auto;
+            flex: 1;
+            padding: 10px;
+        }
+
+        /* 确保输入框区域在底部固定 */
+        .input-container {
+            position: sticky;
+            bottom: 0;
+            background-color: #fff;
+            padding: 10px 0;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        /* 修复AI消息内容显示问题 */
+        .assistant-message, .user-message {
+            width: 100%;
+            box-sizing: border-box;
+            max-width: 100%;
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 10px;
+
+            /* 强制覆盖外部样式，确保消息框高度自适应且无内部滚动条 */
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+
+            /* 确保文本能正确换行 */
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            word-wrap: break-word; /* 兼容旧版浏览器 */
+        }
+
+        .assistant-message {
+            background-color: #f0f7ff;
+            align-self: flex-start;
+            text-align: left; /* AI消息文本左对齐 */
+        }
+
+        .user-message {
+            background-color: #e1f5fe;
+            align-self: flex-end;
+            text-align: left; /* 用户的消息气泡靠右，但内部文本左对齐，更易读 */
+        }
+
+        /* 确保AI消息中的代码块正确显示 */
+        .assistant-message pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-x: auto;
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            max-width: 100%;
+        }
+
+        /* 确保AI消息中的表格正确显示 */
+        .assistant-message table {
+            border-collapse: collapse;
+            width: max-content;
+            min-width: 100%;
+            max-width: none;
+            margin: 10px 0;
+            table-layout: auto;
+        }
+
+        .assistant-message th, .assistant-message td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        /* 确保图片不会溢出容器 */
+        .assistant-message img, .user-message img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* 改进输入框和字符计数器样式 */
+        .input-wrapper, .fullscreen-input-content {
+            position: relative; /* 为计数器定位提供参照 */
+        }
+
+        /* 添加输入框高度控制 */
+        #user-input {
+            height: 60px; /* 减小高度，原来没有明确设置高度 */
+            max-height: 120px; /* 设置最大高度 */
+            resize: vertical; /* 允许垂直调整大小 */
+            padding-bottom: 20px; /* 为字符计数器留出空间 */
+        }
+
+        /* 调整发送按钮高度 */
+        .send-btn {
+            height: 60px; /* 与输入框高度保持一致 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .char-counter {
+            position: absolute;
+            bottom: 8px;
+            right: 40px; /* 为右侧的展开按钮留出空间 */
+            font-size: 12px;
+            color: #b0b0b0; /* 使用更柔和的灰色 */
+            background-color: transparent;
+            padding: 2px;
+            pointer-events: none; /* 确保计数器不会干扰鼠标操作，如拖拽调整输入框大小 */
+        }
+
+        /* 全屏模式下，因为没有展开按钮，所以计数器可以更靠右 */
+        .fullscreen-input-content .char-counter {
+            right: 12px;
+        }
+
+        /* 自定义检测模式样式 */
+        .server-selection-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        .server-item-check {
+            margin-bottom: 10px;
+            padding: 8px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+
+        .server-item-check label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .model-list-check {
+            margin-left: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .model-check-item {
+            margin-right: 10px;
+        }
+
+        .custom-check-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .primary-btn {
+            background-color: #3498db;
+            color: white;
+        }
+
+        /* 服务器下拉菜单中显示可用模型的样式 */
+        .server-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px;
+        }
+
+        .server-name {
+            font-weight: bold;
+        }
+
+        .model-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-left: 10px;
+        }
+
+        .model-tag {
+            background-color: #e1f5fe;
+            color: #0288d1;
+            border-radius: 3px;
+            padding: 2px 5px;
+            font-size: 10px;
+            white-space: nowrap;
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 修改模态框样式，确保完整显示 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-content {
+            position: relative;
+            background-color: #fefefe;
+            margin: 30px auto;
+            padding: 0;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 800px;
+            max-height: 80vh; /* 限制最大高度为视口高度的80% */
+            border-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 10px 16px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 5px 5px 0 0;
+        }
+
+        .modal-body {
+            padding: 16px;
+            overflow-y: auto; /* 添加垂直滚动 */
+            max-height: calc(80vh - 120px); /* 减去header和footer的高度 */
+        }
+
+        .modal-footer {
+            padding: 10px 16px;
+            background-color: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            text-align: right;
+            border-radius: 0 0 5px 5px;
+        }
+
+        .close-modal {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-modal:hover,
+        .close-modal:focus {
+            color: #000;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='minimalist.css', v=static_version) }}">
+</head>
+<body>
+    <button id="menu-toggle" aria-controls="chat-sidebar" class="menu-toggle" type="button" style="display: none;" title="打开对话列表" aria-label="打开对话列表" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M3 12h18M3 6h18M3 18h18" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </button>
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <div class="app-container">
+        <!-- 侧边栏折叠按钮 -->
+        <button id="sidebar-toggle" aria-controls="chat-sidebar" class="sidebar-toggle" type="button" title="折叠侧边栏" aria-label="折叠侧边栏" aria-expanded="true">
+            <svg class="sidebar-toggle-icon" aria-hidden="true" viewBox="0 0 20 20" focusable="false">
+                <path d="M12.5 4.5 7 10l5.5 5.5"></path>
+            </svg>
+            <span class="sr-only">Toggle Sidebar</span>
+        </button>
+
+        <!-- 左侧对话列表 -->
+        <div class="sidebar" id="chat-sidebar">
+            <div class="auth-panel" id="auth-panel">
+                <div id="auth-user" class="auth-user" style="display: none;">
+                    <span id="auth-username"></span>
+                    <button type="button" id="admin-users-button" class="admin-users-trigger" style="display: none;">管理后台</button>
+                    <button type="button" id="logout-button">退出</button>
+                    <button type="button" id="delete-account-button" class="delete-account-trigger">删除账户</button>
+                </div>
+                <form id="auth-form" class="auth-form">
+                    <div class="auth-prompt-title">登录后即可开始对话</div>
+                    <input type="text" id="auth-username-input" placeholder="用户名/昵称" aria-label="用户名或昵称" autocomplete="username">
+                    <input type="password" id="auth-pin-input" placeholder="PIN（新注册至少6位）" aria-label="登录 PIN" autocomplete="current-password">
+                    <div class="auth-actions">
+                        <button type="submit" id="login-button">登录</button>
+                        <button type="button" id="register-button">注册</button>
+                    </div>
+                    <div id="auth-status" class="auth-status" role="status" aria-live="polite"></div>
+                </form>
+            </div>
+            <div class="sidebar-chat-actions">
+                <button id="new-chat-button" class="new-chat-btn">新对话</button>
+                <button id="chat-search-open" type="button" aria-label="搜索历史对话" title="搜索历史对话（Ctrl / ⌘ + K）">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4.5 4.5" stroke-linecap="round"></path></svg>
+                </button>
+            </div>
+            <dialog id="chat-search-dialog" aria-labelledby="chat-search-title">
+                <div class="chat-search-head">
+                    <h2 id="chat-search-title">搜索对话</h2>
+                    <button id="chat-search-close" type="button" aria-label="关闭搜索">×</button>
+                </div>
+                <label class="sr-only" for="chat-search-input">搜索标题或聊天正文</label>
+                <input id="chat-search-input" type="search" placeholder="搜索标题或聊天正文…" maxlength="100" autocomplete="off">
+                <p id="chat-search-status" role="status" aria-live="polite">输入关键词，查找你的历史对话</p>
+                <div id="chat-search-results" aria-label="匹配的对话"></div>
+                <button id="chat-search-more" type="button" hidden>加载更多</button>
+                <div class="chat-search-footer">仅搜索你的会话 · Esc 关闭</div>
+            </dialog>
+
+            <!-- 添加通用对话按钮 -->
+            <button id="general-chat-button" class="general-chat-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                通用对话
+            </button>
+
+            <!-- 添加Pollinations模型按钮 -->
+            <button id="pollinations-models-button" class="pollinations-models-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                获取Pollinations模型
+            </button>
+
+            <div class="chat-list" id="chat-list">
+                <!-- 对话列表项会动态添加到这里 -->
+            </div>
+        </div>
+
+        <!-- 主聊天界面 -->
+        <div class="main-content">
+            <div class="chat-container">
+                <div id="api-settings-overlay" class="api-settings-overlay" aria-hidden="true">
+                    <button id="api-settings-backdrop" class="api-settings-backdrop" type="button" aria-label="关闭模型与 API 设置"></button>
+                    <div class="header" role="dialog" aria-modal="true" aria-labelledby="api-settings-title">
+                        <div class="api-settings-panel-head">
+                            <div>
+                                <strong id="api-settings-title">模型与 API</strong>
+                                <span>选择本次对话使用的服务和模型</span>
+                            </div>
+                            <button id="api-settings-close" class="api-settings-close" type="button" aria-label="关闭模型与 API 设置">×</button>
+                        </div>
+                    <!-- API选择区域 -->
+                    <div class="api-selection">
+                        <div class="api-type" id="general-api-selection">
+                            <label for="api-type">API 类型</label>
+                            <select id="api-type" class="api-type-native-select" data-native-select="true">
+                                <option value="openai">OpenAI 兼容 API</option>
+                                <option value="ollama">Ollama API</option>
+                                <option value="pollinations-text">Pollinations 文本</option>
+                                <option value="pollinations-image">Pollinations 图像</option>
+                                <option value="managed-image" hidden>AI 画图</option>
+                                <option value="xiaohongshu-style" hidden>小红书风格</option>
+                            </select>
+                        </div>
+
+                        <!-- OpenAI兼容API选项 -->
+                        <div id="openai-options">
+                            <div class="api-profile-selection">
+                                <label for="openai-api-profile-select">API 配置</label>
+                                <select id="openai-api-profile-select"></select>
+                            </div>
+                            <details id="openai-api-settings" class="openai-api-settings">
+                                <summary>管理自定义 API</summary>
+                                <button type="button" id="openai-api-settings-backdrop" class="openai-api-settings-backdrop" aria-label="关闭自定义 API 设置"></button>
+                                <div class="openai-api-settings-fields">
+                                    <div class="openai-api-settings-sheet-header">
+                                        <strong>自定义 API</strong>
+                                        <button type="button" id="close-openai-api-settings" class="openai-api-settings-close" aria-label="关闭自定义 API 设置">×</button>
+                                    </div>
+                                    <input type="text" id="openai-api-name" placeholder="名称，如 学校公益API" aria-label="自定义 API 名称" autocomplete="off">
+                                    <input type="url" id="openai-api-base-url" placeholder="接口URL，如 https://example.com/v1" aria-label="自定义 API 地址" autocomplete="url">
+                                    <input type="password" id="openai-api-key" placeholder="API Key" aria-label="自定义 API Key" autocomplete="off">
+                                    <button type="button" id="save-openai-api-profile">保存</button>
+                                    <button type="button" id="delete-openai-api-profile">删除</button>
+                                </div>
+                            </details>
+                            <div class="model-selection">
+                                <label for="openai-model-select">模型</label>
+                                <select id="openai-model-select">
+                                    <option value="{{ openai_model }}">{{ openai_model }}</option>
+                                </select>
+                                <small id="google-live-notice" hidden>Live 原生通道 · 文字转录，不播放语音；上游仍可能消耗音频额度。</small>
+                                <aside id="google-agent-notice" hidden role="note">
+                                    <strong>Agent · Google 托管任务</strong>
+                                    <p>每轮新建 Google 云端隔离环境，可搜索、读写云端文件及执行代码，消耗 Token 和工具额度。单次 <span id="agent-token-budget">50,000</span> Token 软预算，单步可能超出；不挂载本机文件或账号。</p>
+                                    <details><summary>费用与数据说明</summary>
+                                        <p>适用上游免费配额或计费规则，实际用量以 Google 为准。官方预览期沙箱计算本身免费，不代表 Token/工具无限免费。为支持中止，任务会暂存在 Google；结束后先尝试销毁本轮环境，再删除任务记录，回收未确认时保留记录供接口持有人核查。</p>
+                                        <p>环境仅在 Google 云端创建，不挂载本机文件、仓库或账号。本版不跨轮复用环境、不回传云端文件，但会携带本网站聊天历史；请勿在消息中填写密码或密钥。</p>
+                                        <p>网站重启或网络异常时，不能保证上游立即停止；请由接口持有人在 AI Studio 核查任务和额度。</p>
+                                    </details>
+                                </aside>
+                            </div>
+                            <section id="google-thinking-panel" aria-labelledby="google-thinking-title" hidden>
+                                <h3 id="google-thinking-title">思考程度</h3>
+                                <div id="google-thinking-options" role="radiogroup" aria-labelledby="google-thinking-title"></div>
+                            </section>
+                            <div id="openai-model-status" class="api-status" role="status" aria-live="polite"></div>
+                        </div>
+
+                        <!-- Ollama服务器和模型选择 -->
+                        <div id="ollama-options" style="display: none;">
+                            <div class="server-selection">
+                                <label for="server-select">服务器</label>
+                                <select id="server-select">
+                                    {% for server in servers %}
+                                    {% set models = server_models.get(server, []) %}
+                                    <option value="{{ server }}" title="{% if models %}可用模型: {{ models|join(', ') }}{% else %}{{ server }}{% endif %}">{{ server }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="model-selection">
+                                <label for="model-select">模型</label>
+                                <select id="model-select">
+                                    <!-- 模型选项将通过JavaScript动态加载 -->
+                                </select>
+                            </div>
+                            <div id="ollama-model-status" class="api-status" role="status" aria-live="polite"></div>
+                        </div>
+
+                        <!-- Pollinations文本选项 -->
+                        <div id="pollinations-text-options" style="display: none;">
+                            <div class="model-selection">
+                                <label for="pollinations-text-model-select">模型</label>
+                                <select id="pollinations-text-model-select">
+                                    <option value="openai">OpenAI GPT-4o Mini</option>
+                                    <option value="mistral">Mistral Small 3.1 24B</option>
+                                    <option value="deepseek">DeepSeek V3</option>
+                                    <option value="llama-fast-roblox">Llama 3.2 11B Vision</option>
+                                    <option value="phi">Phi-4 Mini Instruct</option>
+                                </select>
+                            </div>
+                            <div class="system-prompt">
+                                <label for="pollinations-system-prompt">系统提示词</label>
+                                <input type="text" id="pollinations-system-prompt" placeholder="可选，设置系统提示词">
+                            </div>
+                            <div class="stream-option">
+                                <label>
+                                    <input type="checkbox" id="pollinations-stream" checked>
+                                    流式输出
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Pollinations图像选项 -->
+                        <div id="pollinations-image-options" style="display: none;">
+                            <div class="model-selection">
+                                <label for="pollinations-image-model-select">模型</label>
+                                <select id="pollinations-image-model-select">
+                                    <option value="flux">Flux</option>
+                                    <option value="sdxl">Stable Diffusion XL</option>
+                                    <option value="pixel">像素风格</option>
+                                    <option value="anime">动漫风格</option>
+                                </select>
+                            </div>
+                            <div class="image-size">
+                                <label for="image-size-select">图像尺寸</label>
+                                <select id="image-size-select">
+                                    <option value="512x512">512x512</option>
+                                    <option value="768x768">768x768</option>
+                                    <option value="1024x1024" selected>1024x1024</option>
+                                    <option value="1280x720">1280x720 (16:9)</option>
+                                    <option value="720x1280">720x1280 (9:16)</option>
+                                </select>
+                            </div>
+                            <div class="seed-option">
+                                <label for="seed-input">随机种子</label>
+                                <input type="number" id="seed-input" placeholder="可选，留空为随机">
+                            </div>
+                        </div>
+
+                        <div id="managed-image-options" class="managed-image-options" style="display: none;">
+                            <div class="model-selection">
+                                <label for="image-generation-model-select">画图模型</label>
+                                <select id="image-generation-model-select" disabled>
+                                    <option value="">管理员尚未配置</option>
+                                </select>
+                            </div>
+                            <div class="image-size">
+                                <label for="image-aspect-ratio-select">宽高比</label>
+                                <select id="image-aspect-ratio-select">
+                                    <option value="1:1" selected>1:1 正方形</option>
+                                    <option value="3:2">3:2 横图</option>
+                                    <option value="2:3">2:3 竖图</option>
+                                    <option value="16:9">16:9 宽屏</option>
+                                    <option value="9:16">9:16 竖屏</option>
+                                </select>
+                            </div>
+                            <div class="image-size">
+                                <label for="image-resolution-select">分辨率</label>
+                                <select id="image-resolution-select">
+                                    <option value="1k" selected>1K</option>
+                                    <option value="2k">2K</option>
+                                </select>
+                            </div>
+                            <div class="image-size">
+                                <label for="image-count-select">图片数量</label>
+                                <select id="image-count-select">
+                                    <option value="1" selected>1 张</option>
+                                    <option value="2">2 张</option>
+                                    <option value="3">3 张</option>
+                                    <option value="4">4 张</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 小红书风格知识素材生成选项 -->
+                        <div id="xiaohongshu-style-options" class="xiaohongshu-options" style="display: none;">
+                            <div class="xiaohongshu-field-selection">
+                                <label for="xiaohongshu-subject-select">领域</label>
+                                <select id="xiaohongshu-subject-select">
+                                    <option value="academic">学术知识</option>
+                                    <option value="lifestyle">生活技巧</option>
+                                    <option value="technology">科技数码</option>
+                                    <option value="health">健康养生</option>
+                                    <option value="finance">财经理财</option>
+                                    <option value="art">艺术设计</option>
+                                    <option value="travel">旅游出行</option>
+                                </select>
+                            </div>
+                            <div class="content-style-selection">
+                                <label for="xiaohongshu-style-select">内容风格</label>
+                                <select id="xiaohongshu-style-select">
+                                    <option value="detailed">详细讲解型</option>
+                                    <option value="step_by_step">步骤拆解型</option>
+                                    <option value="qa_format">问答解析型</option>
+                                    <option value="story">故事情境型</option>
+                                    <option value="comparison">对比分析型</option>
+                                </select>
+                            </div>
+                            <div class="xiaohongshu-api-selection">
+                                <label for="xiaohongshu-api-select">使用 API</label>
+                                <select id="xiaohongshu-api-select">
+                                    <option value="openai">OpenAI 兼容 API</option>
+                                    <option value="ollama">Ollama API</option>
+                                    <option value="pollinations-text">Pollinations 文本</option>
+                                </select>
+                            </div>
+                            <div id="xiaohongshu-openai-options" class="model-selection">
+                                <label for="xiaohongshu-openai-model-select">模型</label>
+                                <select id="xiaohongshu-openai-model-select" class="model-select"></select>
+                            </div>
+                            <div id="xiaohongshu-pollinations-options" class="model-selection" style="display: none;">
+                                <label for="xiaohongshu-pollinations-model-select">模型</label>
+                                <select id="xiaohongshu-pollinations-model-select" class="model-select"></select>
+                            </div>
+                            <!-- 添加Ollama服务器和模型选择 -->
+                            <div id="xiaohongshu-ollama-options" style="display: none;">
+                                <div class="server-selection">
+                                    <label for="xiaohongshu-server-select">服务器</label>
+                                    <select id="xiaohongshu-server-select" class="server-select">
+                                        <!-- 服务器选项将动态加载 -->
+                                    </select>
+                                </div>
+                                <div class="model-selection">
+                                    <label for="xiaohongshu-model-select">模型</label>
+                                    <select id="xiaohongshu-model-select" class="model-select">
+                                        <!-- 模型选项将动态加载 -->
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                <div class="chat-scroll-region">
+                    <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
+                    <nav id="conversation-timeline" class="conversation-timeline" aria-label="对话轮次导航" hidden></nav>
+                </div>
+
+                <div class="input-container">
+                    <div id="message-delete-bar" class="message-delete-bar" style="display: none;">
+                        <span id="message-delete-count">已选择 0 条消息</span>
+                        <button type="button" id="move-selected-messages" class="message-move-confirm-btn">转移到新对话</button>
+                        <button type="button" id="delete-selected-messages" class="message-delete-confirm-btn">删除选中</button>
+                        <button type="button" id="clear-message-selection" class="message-delete-cancel-btn">取消</button>
+                    </div>
+                    <div class="input-mode-bar" aria-label="对话模式">
+                        <button id="api-summary-bar" class="api-summary-bar" type="button" aria-expanded="false" aria-controls="api-settings-overlay" title="打开模型与 API 设置">
+                            <span class="api-summary-status" aria-hidden="true"></span>
+                            <span id="api-summary-text" class="api-summary-text">模型与 API</span>
+                            <svg class="api-summary-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <button type="button" id="context-usage" class="context-usage" aria-live="polite" title="上下文用量为估算值">
+                            <span class="context-usage-dot" aria-hidden="true"></span>
+                            <span class="context-usage-label">上下文</span>
+                            <span id="context-usage-value">≈0</span>
+                        </button>
+                        <button type="button" id="context-compress-button" class="mode-toggle-btn context-compress-btn" title="立即压缩当前会话上下文" aria-label="压缩上下文">
+                            <svg class="context-compress-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 3v5H3M16 21v-5h5M4 8a8 8 0 0 1 14-3M20 16a8 8 0 0 1-14 3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span class="context-compress-label">压缩上下文</span>
+                        </button>
+                        <button type="button" id="image-upload-button-bar" class="image-upload-bar-btn" title="添加图片、文档或代码文件" aria-label="添加附件">添加附件</button>
+                        <button type="button" id="web-search-mode-button" class="mode-toggle-btn web-search-mode-btn" title="联网搜索" aria-label="联网搜索">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="2"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" stroke-width="2" stroke-linecap="round"/></svg>
+                            <span>联网搜索</span>
+                        </button>
+                        <button type="button" id="x-search-mode-button" class="mode-toggle-btn x-search-mode-btn" title="X 搜索" aria-label="X 搜索">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 4h4.5l9.5 16h-4.5L5 4Zm13.5 0L5.5 20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span>X 搜索</span>
+                        </button>
+                        <button type="button" id="image-generation-mode-button" class="mode-toggle-btn image-generation-mode-btn" title="AI 画图" aria-label="AI 画图">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" stroke-width="2"/><circle cx="9" cy="10" r="2" stroke-width="2"/><path d="m5 18 5-5 3 3 2-2 4 4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span>AI 画图</span>
+                        </button>
+                        <button type="button" id="reasoning-mode-button" class="mode-toggle-btn reasoning-mode-btn" title="选择推理强度" aria-label="推理强度：自动" aria-haspopup="dialog" aria-expanded="false">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9.5 4.5A3.5 3.5 0 0 0 6 8v.4A3.6 3.6 0 0 0 4 12a3.6 3.6 0 0 0 2 3.2v.3A3.5 3.5 0 0 0 9.5 19H12V5H9.5ZM14.5 4.5A3.5 3.5 0 0 1 18 8v.4a3.6 3.6 0 0 1 2 3.2 3.6 3.6 0 0 1-2 3.2v.7a3.5 3.5 0 0 1-3.5 3.5H12V5h2.5Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9.5h4M12 14.5h4" stroke-width="1.8" stroke-linecap="round"/></svg>
+                            <span id="reasoning-mode-label">推理 自动</span>
+                        </button>
+                        <button type="button" id="toolbox-button" class="mode-toggle-btn toolbox-button" title="打开工具箱" aria-label="打开工具箱" aria-haspopup="menu" aria-expanded="false" aria-controls="toolbox-panel">
+                            <svg class="toolbox-grid-icon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="10" y="1" width="5" height="5" rx="1"/><rect x="1" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/></svg>
+                            <span>工具箱</span>
+                        </button>
+                    </div>
+                    <div id="toolbox-panel" class="toolbox-panel" role="menu" aria-label="实用工具" hidden>
+                        <button type="button" class="mode-toggle-btn toolbox-option" role="menuitemcheckbox" data-mode-tag="[启动彩蛋模式]" data-mode-label="彩蛋模式">
+                            <span class="toolbox-option-icon" aria-hidden="true">✦</span><span>彩蛋模式</span>
+                        </button>
+                        <button type="button" class="mode-toggle-btn toolbox-option" role="menuitemcheckbox" data-mode-tag="[二维码生成]" data-mode-label="二维码生成" title="把输入内容生成二维码">
+                            <svg class="toolbox-option-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM15 14h2v2h-2zM19 14h1v3h-3v3h-3v-2M19 19h1v1h-1z" stroke-width="2" stroke-linejoin="round"/></svg><span>二维码</span>
+                        </button>
+                        <button type="button" id="xiaohongshu-mode-button" class="mode-toggle-btn toolbox-option" role="menuitemcheckbox" data-api-type="xiaohongshu-style" data-mode-label="小红书风格素材" title="生成小红书风格素材">
+                            <span class="toolbox-option-icon toolbox-option-red" aria-hidden="true">小</span><span>小红书素材</span>
+                        </button>
+                    </div>
+                    <div id="search-model-picker" class="search-model-picker" role="dialog" aria-label="选择搜索模型" hidden>
+                        <div class="search-model-picker-header">
+                            <strong id="search-model-picker-title">选择搜索模型</strong>
+                            <button type="button" id="close-search-model-picker" aria-label="关闭搜索模型选择">×</button>
+                        </div>
+                        <div id="search-model-picker-options" class="search-model-picker-options"></div>
+                        <button type="button" id="disable-search-mode" class="disable-search-mode">关闭搜索模式</button>
+                    </div>
+                    <div id="selection-followup-reference" class="selection-followup-reference" hidden>
+                        <span class="selection-followup-reference-label">引用</span>
+                        <span id="selection-followup-reference-text" class="selection-followup-reference-text"></span>
+                        <button type="button" id="clear-selection-followup" class="clear-selection-followup" title="取消引用" aria-label="取消引用">×</button>
+                    </div>
+                    <div id="image-attachments" class="image-attachments" aria-live="polite"></div>
+                    <input id="image-file-input" class="sr-only" type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.txt,.md,.markdown,.rst,.csv,.tsv,.json,.jsonl,.xml,.yaml,.yml,.toml,.ini,.cfg,.conf,.log,.tex,.bib,.py,.pyw,.m,.js,.mjs,.cjs,.jsx,.ts,.tsx,.html,.htm,.css,.scss,.less,.vue,.svelte,.java,.kt,.kts,.c,.h,.cc,.cpp,.cxx,.hpp,.cs,.go,.rs,.rb,.php,.swift,.scala,.sh,.bash,.zsh,.ps1,.bat,.cmd,.sql,.r,.jl,.lua,.dart,.sol,.asm,.v,.sv,.vhd,.vhdl,.f,.f90,.f95,.ipynb" multiple>
+                    <button type="button" id="image-upload-button" class="image-upload-btn" title="添加图片、文档或代码文件" aria-label="添加附件">+</button>
+                    <div class="input-wrapper">
+                        <div id="input-resize-handle" class="input-resize-handle" role="separator" aria-orientation="horizontal" aria-label="拖动调整输入框高度" title="拖动调整输入框高度"></div>
+                        <textarea id="user-input" placeholder="输入您的问题..." aria-label="聊天消息" enterkeyhint="send"></textarea>
+                        <div class="char-counter" id="char-counter">建议1394字</div>
+                    </div>
+                    <button id="send-button" class="send-btn" title="发送" aria-label="发送">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button type="button" id="selection-followup-button" class="selection-followup-button" aria-label="针对选中内容追问" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9 7 4 12l5 5M5 12h8a6 6 0 0 1 6 6"/></svg>
+        <span>追问</span>
+    </button>
+
+    <dialog id="delete-account-dialog" class="account-dialog" aria-labelledby="delete-account-title">
+        <form method="dialog" id="delete-account-form">
+            <h2 id="delete-account-title">删除账户与全部数据？</h2>
+            <p>此操作会永久删除该账户的所有对话和图片，无法撤销。</p>
+            <label for="delete-account-pin">输入当前 PIN 进行确认</label>
+            <input type="password" id="delete-account-pin" autocomplete="current-password" required minlength="6">
+            <div id="delete-account-status" class="auth-status" role="status" aria-live="polite"></div>
+            <div class="account-dialog-actions">
+                <button type="button" id="cancel-delete-account">取消</button>
+                <button type="submit" class="danger-button">永久删除</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="action-confirm-dialog" class="account-dialog confirm-dialog" aria-labelledby="action-confirm-title">
+        <form method="dialog">
+            <h2 id="action-confirm-title">确认操作</h2>
+            <p id="action-confirm-message"></p>
+            <div class="account-dialog-actions">
+                <button type="submit" value="cancel">取消</button>
+                <button type="submit" value="confirm" id="action-confirm-button" class="danger-button">确认</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="update-notice-dialog" class="update-notice-dialog" aria-labelledby="update-notice-title">
+        <section class="update-notice-panel">
+            <header class="update-notice-header">
+                <div>
+                    <span class="update-notice-eyebrow">最新动态</span>
+                    <h2 id="update-notice-title">更新公告</h2>
+                </div>
+                <button type="button" id="close-update-notice" class="update-notice-close" aria-label="关闭更新公告">×</button>
+            </header>
+            <ol id="update-notice-list" class="update-notice-list"></ol>
+            <footer class="update-notice-footer">
+                <span>仅展示最近 3 次更新</span>
+                <button type="button" id="acknowledge-update-notice">知道了</button>
+            </footer>
+        </section>
+    </dialog>
+
+    <dialog id="admin-users-dialog" class="admin-users-dialog" aria-labelledby="admin-users-title">
+        <div class="admin-users-panel">
+            <header class="admin-users-header">
+                <div>
+                    <h2 id="admin-users-title">管理后台</h2>
+                    <p>集中管理后台接口和注册用户</p>
+                </div>
+                <button type="button" id="close-admin-users" class="admin-users-close" aria-label="关闭管理后台">×</button>
+            </header>
+            <nav class="admin-panel-tabs" aria-label="管理后台分类">
+                <button type="button" class="active" data-admin-tab="apis" aria-selected="true">API 配置</button>
+                <button type="button" data-admin-tab="users" aria-selected="false">用户管理</button>
+            </nav>
+            <section id="admin-api-panel" class="admin-panel-section">
+                <form id="admin-api-form" class="admin-api-form">
+                    <input type="hidden" id="admin-api-id">
+                    <label>接口名称<input type="text" id="admin-api-name" maxlength="80" placeholder="例如：画图与联网接口" required></label>
+                    <label>接口 URL<input type="url" id="admin-api-url" placeholder="https://example.com/v1" required></label>
+                    <label>API Key<input type="password" id="admin-api-key" autocomplete="new-password" placeholder="编辑时留空可保留原 Key"></label>
+                    <div class="admin-api-form-actions">
+                        <button type="submit" id="save-admin-api" class="primary-confirm-button">保存并获取模型</button>
+                        <button type="button" id="cancel-admin-api-edit" hidden>取消编辑</button>
+                    </div>
+                </form>
+                <div id="admin-api-status" class="admin-users-status" role="status" aria-live="polite"></div>
+                <div id="admin-api-list" class="admin-api-list"></div>
+            </section>
+            <section id="admin-user-panel" class="admin-panel-section" hidden>
+                <div class="admin-users-toolbar">
+                    <input type="search" id="admin-users-search" placeholder="搜索用户名" aria-label="搜索注册用户">
+                    <label class="admin-registration-toggle">
+                        <input type="checkbox" id="admin-registration-enabled">
+                        <span>允许注册</span>
+                    </label>
+                    <button type="button" id="refresh-admin-users">刷新</button>
+                </div>
+                <div id="admin-users-summary" class="admin-users-summary">查看用户数据并处理异常账户</div>
+                <div id="admin-users-status" class="admin-users-status" role="status" aria-live="polite"></div>
+                <div id="admin-users-list" class="admin-users-list"></div>
+            </section>
+        </div>
+    </dialog>
+
+    <button id="reset-sidebar" style="position: fixed; bottom: 10px; right: 10px; z-index: 9999; display: none;">重置侧边栏</button>
+
+    <!-- 在底部添加服务器检测模态框 -->
+    <div id="server-check-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">服务器检测</h2>
+                <span class="close-modal">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="check-status" role="status" aria-live="polite">准备开始检测...</div>
+                <div class="progress-container">
+                    <div id="check-progress" class="progress-bar" role="progressbar" aria-label="检测进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+                    <div id="progress-text">0%</div>
+                </div>
+                <div id="check-result"></div>
+
+                <!-- 添加自定义检测模式 -->
+                <div id="custom-check-container" style="display: none; margin-top: 20px;">
+                    <h3>自定义检测模式</h3>
+                    <p>请选择需要检测的服务器和模型：</p>
+                    <div id="server-selection-list" class="server-selection-list">
+                        <!-- 服务器和模型选择列表将动态生成 -->
+                    </div>
+                    <div class="custom-check-actions">
+                        <button id="select-all-servers" class="btn">全选</button>
+                        <button id="deselect-all-servers" class="btn">取消全选</button>
+                        <button id="start-custom-check" class="btn primary-btn">开始检测</button>
+                    </div>
+                </div>
+
+                <div id="model-result" class="model-result-container"></div>
+            </div>
+            <div class="modal-footer">
+                <button id="custom-check-mode-btn" class="btn">自定义检测</button>
+                <button id="close-check-modal" class="btn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加Pollinations模型模态框 -->
+    <div id="pollinations-models-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pollinations-modal-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="pollinations-modal-title">Pollinations 可用模型</h2>
+                <button type="button" id="close-pollinations-models" class="close-modal" aria-label="关闭">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- 添加API状态显示 -->
+                <div id="api-status" class="api-status" role="status" aria-live="polite"></div>
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab-target="text-models-tab">文本模型</button>
+                    <button class="tab-btn" data-tab-target="image-models-tab">图像模型</button>
+                </div>
+                <div id="text-models-tab" class="tab-content active">
+                    <h3>文本模型</h3>
+                    <div id="text-models-list" class="models-list"></div>
+                </div>
+                <div id="image-models-tab" class="tab-content">
+                    <h3>图像模型</h3>
+                    <div id="image-models-list" class="models-list"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="close-pollinations-models-footer" class="btn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script nonce="{{ csp_nonce }}">
+        window.APP_BOOTSTRAP = {{ app_bootstrap|tojson|safe }};
+    </script>
+    <script src="{{ url_for('static', filename='sidebar.js', v=static_version) }}"></script>
+    <script defer src="{{ url_for('static', filename='app.js', v=static_version) }}"></script>
+</body>
+</html>
